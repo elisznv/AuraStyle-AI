@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraStyle AI — Персонален ИИ стилист и колорист</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="badge">Локален ИИ • RAM-only поверителност • Компютърно зрение</div>
+      <h1>AuraStyle <span>AI</span></h1>
+      <p class="subtitle">
+        Морфометричен анализ на 478 лицеви точки, CIELAB колориметрия, RAG система за прически и виртуално студио за смяна на формата и цвета на косата.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Секция 1: Входни данни -->
+    <section class="card upload-card">
+      <h2>1. Качи снимка и избери параметри</h2>
+      <form id="analyzeForm">
+        <div class="form-grid">
+          <div class="upload-box" id="dropZone">
+            <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp" required />
+            <div id="uploadPlaceholder">
+              <div class="upload-icon">📸</div>
+              <p><strong>Избери снимка</strong> или я провлачи тук</p>
+              <span>Ясна снимка анфас на добра светлина (JPG / PNG)</span>
+            </div>
+            <img id="previewThumb" class="hidden" alt="Предварителен преглед" />
+          </div>
+
+          <div class="controls-col">
+            <label for="lengthSelect">Желана дължина на косата</label>
+            <select id="lengthSelect" name="length">
+              <option value="къса">Къса</option>
+              <option value="средна" selected>Средна (до раменете)</option>
+              <option value="дълга">Дълга</option>
+            </select>
+
+            <label for="textureSelect">Желана форма / структура на косата</label>
+            <select id="textureSelect" name="texture">
+              <option value="права" selected>Права</option>
+              <option value="вълниста">Вълниста</option>
+              <option value="къдрава">Къдрава</option>
+            </select>
+
+            <label for="colorSelect">Начален цвят за виртуална проба</label>
+            <select id="colorSelect" name="hair_color">
+              <option value="" selected>Автоматично според подтона на кожата</option>
+              <option value="honey_blonde">Медено русо (Топъл)</option>
+              <option value="caramel">Златист карамел (Топъл)</option>
+              <option value="warm_chocolate">Топъл шоколад (Топъл)</option>
+              <option value="copper_ginger">Медно рижаво (Топъл)</option>
+              <option value="ash_blonde">Пепеляво русо (Студен)</option>
+              <option value="cool_espresso">Студено еспресо (Студен)</option>
+              <option value="platinum">Платинено русо (Студен)</option>
+              <option value="cherry_burgundy">Вишнево бургунди (Студен)</option>
+              <option value="chestnut">Натурално кестеняво (Неутрален)</option>
+            </select>
+
+            <label for="noteInput">Допълнително желание (по избор)</label>
+            <input
+              type="text"
+              id="noteInput"
+              name="note"
+              placeholder="Напр. искам обем в корените или бретон..."
+            />
+
+            <button type="submit" id="submitBtn" class="btn-primary">
+              Анализирай лицето и предложи визия
+            </button>
+          </div>
+        </div>
+      </form>
+      <div id="errorBanner" class="error-banner hidden"></div>
+    </section>
+
+    <!-- Секция 2: Резултати -->
+    <div id="resultsWrapper" class="hidden">
+      <!-- Виртуално студио: Оригинал vs. Променена визия -->
+      <section class="card studio-card">
+        <div class="section-head">
+          <div>
+            <h2>2. Виртуално студио: Оригинал vs. Променена коса</h2>
+            <p class="muted">
+              Превключвай между права, вълниста и къдрава коса или избери цвят от палитрата за сравнение в реално време.
+            </p>
+          </div>
+          <button type="button" id="downloadLookBtn" class="btn-secondary">
+            ⬇ Изтегли новата визия
+          </button>
+        </div>
+
+        <div class="compare-grid">
+          <div class="compare-item">
+            <div class="compare-label original-badge">Оригинална снимка</div>
+            <img id="originalPhoto" alt="Оригинална снимка" />
+            <div class="compare-caption">Естествена визия преди промяната</div>
+          </div>
+
+          <div class="compare-item">
+            <div class="compare-label styled-badge" id="styledBadge">Променена визия</div>
+            <img id="dyedPhoto" alt="Променена визия" />
+            <div class="compare-caption" id="styledCaption">
+              Стил и цвят ще се покажат тук
+            </div>
+          </div>
+        </div>
+
+        <div id="hairWarning" class="warn-note hidden">
+          ⚠️ Моделът не откри отчетлив контур на косата на тази снимка (напр. прибрана коса или шапка). Опитай със снимка с пусната коса на контрастен фон.
+        </div>
+
+        <!-- Контроли за структура (права/вълниста/къдрава) и палитра цветове -->
+        <div class="studio-controls">
+          <div class="texture-bar">
+            <span class="control-title">Форма на косата:</span>
+            <div class="texture-pills" id="texturePills">
+              <button type="button" class="tex-btn active" data-texture="права">✨ Права</button>
+              <button type="button" class="tex-btn" data-texture="вълниста">🌊 Вълниста</button>
+              <button type="button" class="tex-btn" data-texture="къдрава">🌀 Къдрава</button>
+            </div>
+          </div>
+
+          <div class="palette-header">
+            <span>Цвят на косата (⭐ = препоръчан за твоя подтон):</span>
+            <label class="slider-label" for="intensitySlider">
+              Наситеност на цвета: <strong id="intensityVal">78%</strong>
+              <input type="range" id="intensitySlider" min="30" max="100" value="78" />
+            </label>
+          </div>
+          <div id="colorPalette" class="color-palette"></div>
+        </div>
+      </section>
+
+      <!-- Морфометричен анализ и подтон -->
+      <section class="card">
+        <h2>3. Морфометричен анализ и колориметрия</h2>
+        <div class="analysis-grid">
+          <div class="annotated-wrap">
+            <img id="annotatedPhoto" alt="Измерени лицеви оси" />
+            <span class="img-hint">478 точки • Златисто: дължина | Виолетово: скули | Тюркоаз: чело | Ментово: челюст</span>
+          </div>
+
+          <div class="metrics-col">
+            <div class="highlight-box">
+              <div class="stat-pair">
+                <span class="stat-label">Форма на лицето</span>
+                <span class="stat-value" id="faceShapeTitle">—</span>
+              </div>
+              <div class="stat-pair">
+                <span class="stat-label">Подтон на кожата (CIELAB)</span>
+                <span class="stat-value" id="undertoneTitle">—</span>
+              </div>
+            </div>
+
+            <div id="probBars" class="prob-bars"></div>
+
+            <div class="ratios-row" id="ratiosRow"></div>
+
+            <div class="advice-box" id="stylistAdvice"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RAG Препоръки за стил прическа -->
+      <section class="card">
+        <h2>4. Препоръчани стилове прически (RAG база знания)</h2>
+        <p class="muted">Кликни върху стил, за да го приложиш върху променената визия горе:</p>
+        <div id="recommendationsGrid" class="rec-grid"></div>
+      </section>
+    </div>
+
+    <!-- Секция 3: Метрики и Етика -->
+    <section class="card ethics-card">
+      <h2>Метрики на модела и Етичен ИИ</h2>
+      <div id="systemMetrics" class="ethics-grid"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
